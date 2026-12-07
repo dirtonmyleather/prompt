@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>prompts</title>
+<meta name="claude:search" content="A personal gallery of character image-generation prompts shown as wide photo cards on a white background with a pale pink diamond lattice and a scalloped lace edge. Clicking the small pill buttons under a photo copies that prompt. An admin edit mode lets the owner add cards, edit prompts and drag photos to reposition them.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lora@5/400-italic.css">
+<style>
+/* ============================================================
+   prompts — 캐릭터 프롬프트 모음 (가로 카드, 사진 누르면 복사)
+   색·글씨·선은 한야♡유림 러브인포 지침 기준
+   ============================================================ */
+:root{
+  --ink:#4b4447; --soft:#a39a9e; --faint:#cbc2c6; --line:#e4dbdf;
+  --pink:#e48ead; --ph:#f7f2f4; --word:#ada3a7;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  color:var(--ink);
+  /* 흰 바탕 + 연분홍 대각선(다이아) 격자 + 칸 가운데 작은 점 */
+  background-color:#fff;
+  background-image:
+    radial-gradient(circle,#f2d4df 1px,transparent 1.4px),
+    radial-gradient(circle,#f2d4df 1px,transparent 1.4px),
+    linear-gradient(45deg,transparent calc(50% - .6px),#f8e4eb calc(50% - .6px),#f8e4eb calc(50% + .6px),transparent calc(50% + .6px)),
+    linear-gradient(-45deg,transparent calc(50% - .6px),#f8e4eb calc(50% - .6px),#f8e4eb calc(50% + .6px),transparent calc(50% + .6px));
+  background-size:28px 28px;
+  background-position:14px 0,0 14px,0 0,0 0;
+  font-family:"Pretendard",-apple-system,sans-serif;font-weight:400;letter-spacing:-.01em;
+  -webkit-font-smoothing:antialiased;
+}
+img{display:block;-webkit-user-drag:none;user-select:none}
+button,input,textarea{font:inherit;color:inherit}
+.num{font-family:"Lora",serif;font-style:italic;font-size:13px;color:var(--soft);letter-spacing:0}
+.pink{color:var(--pink)}
+.obj{filter:drop-shadow(0 6px 14px rgba(120,90,100,.13)) drop-shadow(0 1px 2px rgba(120,90,100,.10));pointer-events:none}
+
+/* ── 상단 레이스 ── */
+.lace{position:relative;height:34px;background:#fff;border-bottom:1px solid #f0cfdb}
+.lace::after{
+  content:"";position:absolute;left:0;right:0;top:100%;height:14px;
+  background:radial-gradient(circle at 13px 0,#fff 11.5px,#eec5d3 12px,#eec5d3 12.8px,transparent 13.3px) repeat-x;
+  background-size:26px 14px;
+}
+.page{max-width:1500px;margin:0 auto;padding:0 74px 100px}
+
+/* ── 머리 ── */
+.head{position:relative;padding:80px 0 34px}
+.head .icon{width:92px;transform:rotate(-5deg);margin-bottom:20px}
+.head h1{font-size:36px;font-weight:600;letter-spacing:-.03em}
+.head .desc{margin-top:10px;font-size:15px;color:var(--soft)}
+.head .ribbon{position:absolute;right:-26px;top:58px;width:52px;opacity:.85;transform:rotate(10deg)}
+
+/* ── 탭 + 검색 ── */
+.bar{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;border-bottom:1px dotted var(--pink);margin-bottom:44px}
+.tabs{display:flex;flex-wrap:wrap;gap:0 4px}
+.tab{
+  background:none;border:0;cursor:pointer;padding:10px 12px 11px;margin-bottom:-1px;
+  font-size:14.5px;color:var(--soft);border-bottom:1.5px solid transparent;transition:color .2s,border-color .2s;
+}
+.tab .n{font-size:12px;color:var(--faint);margin-left:5px}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--pink)}
+.search{display:flex;align-items:center;gap:10px;padding:0 2px 11px;min-width:260px}
+.search input{border:0;outline:0;background:none;width:100%;font-size:14px}
+.search input::placeholder{color:var(--faint)}
+
+/* ── 카드 (가로) ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:48px 36px}
+.card{background:#fff;border:1px solid var(--line);padding:12px 12px 0;transition:border-color .3s}
+.card:hover{border-color:#ecc7d4}
+
+/* 사진 = 복사 버튼 */
+.shot{
+  position:relative;display:block;width:100%;aspect-ratio:16/10;border:0;padding:0;cursor:default;
+  background:var(--ph);overflow:hidden;
+}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.shot .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:"Lora",serif;font-style:italic;font-size:14px;color:#c4b8bd}
+.shot .over{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:rgba(255,255,255,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  opacity:0;transition:opacity .25s;
+}
+.shot .over b{font-family:"Lora",serif;font-style:italic;font-weight:400;font-size:19px;color:var(--ink)}
+.shot .over small{font-size:12.5px;color:var(--soft)}
+.shot:hover .over,.shot:focus-visible .over,.shot.done .over{opacity:1}
+.shot:focus-visible{outline:none}
+.shot.done .over b{color:var(--pink)}
+
+.meta{display:flex;align-items:baseline;gap:12px;padding:15px 4px 16px}
+.meta .t{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.meta .chip{flex:none;font-size:12px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--soft)}
+.pills{margin-left:auto;flex:none;display:flex;gap:6px}
+.pill{
+  cursor:pointer;background:#fff;border:1px solid #ecc7d4;border-radius:999px;padding:3px 12px 4px;
+  font-size:12px;letter-spacing:.02em;color:#c27b95;line-height:1.3;transition:background .2s,color .2s,border-color .2s;
+}
+.pill:hover{background:#fbeff3;border-color:var(--pink)}
+.pill.done{background:var(--pink);border-color:var(--pink);color:#fff}
+.pill.off{border-color:var(--line);color:var(--faint);cursor:default}
+.pill.off:hover{background:#fff;border-color:var(--line)}
+.none{grid-column:1/-1;padding:70px 0;text-align:center;font-size:14px;color:var(--soft)}
+
+/* ── 아래 ── */
+.foot{position:relative;margin-top:90px;height:150px}
+.foot .swan{position:absolute;right:0;bottom:0;width:150px}
+.foot .sign{position:absolute;left:0;bottom:30px;font-family:"Lora",serif;font-style:italic;font-size:15px;color:var(--word)}
+
+.toast{
+  position:fixed;left:50%;bottom:36px;transform:translate(-50%,10px);z-index:60;
+  background:#fff;border:1px solid var(--line);padding:10px 20px;font-size:13.5px;
+  box-shadow:0 10px 30px rgba(150,100,120,.14);opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;
+}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+/* ============================================================
+   모바일 (768px 이하)
+   ============================================================ */
+@media (max-width:768px){
+  .page{padding:0 20px 70px}
+  .head{padding:52px 0 24px}
+  .head .icon{width:68px;margin-bottom:14px}
+  .head h1{font-size:28px}
+  .head .desc{font-size:13.5px}
+  .head .ribbon{right:-4px;top:36px;width:40px}
+  .bar{flex-direction:column-reverse;align-items:stretch;gap:4px;margin-bottom:28px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;padding:10px 10px 11px}
+  .search{min-width:0;padding:12px 2px;border-bottom:1px dotted var(--line)}
+  .grid{grid-template-columns:1fr;gap:28px}
+  .card{padding:8px 8px 0}
+  /* 모바일은 hover가 없어서 안내를 항상 살짝 보여줌 */
+  .shot .over{opacity:1;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:flex-end;padding:10px}
+  .shot .over b{font-size:13px;background:rgba(255,255,255,.85);padding:3px 10px}
+  .shot .over small{display:none}
+  .shot.done .over{background:rgba(255,255,255,.6);justify-content:center;align-items:center}
+  .shot.done .over b{font-size:17px;background:none}
+  .meta{padding:12px 4px 13px}
+  .meta .t{font-size:15px}
+  .foot{margin-top:60px;height:120px}
+  .foot .swan{width:110px}
+}
+
+/* ============================================================
+   관리자 (편집 모드)
+   ============================================================ */
+.admin-link{position:absolute;left:0;bottom:6px;background:none;border:0;cursor:pointer;font-size:12px;color:var(--faint);letter-spacing:.08em}
+.admin-link:hover{color:var(--pink)}
+.adminbar{
+  position:fixed;right:22px;bottom:22px;z-index:40;display:none;align-items:center;gap:4px;
+  background:#fff;border:1px solid var(--line);padding:6px;box-shadow:0 10px 30px rgba(150,100,120,.12);
+}
+.is-admin .adminbar{display:flex}
+.abtn{
+  background:#fff;border:1px solid var(--line);cursor:pointer;padding:6px 12px;font-size:12.5px;color:var(--soft);
+  transition:color .2s,border-color .2s,background .2s;white-space:nowrap;
+}
+.abtn:hover{color:var(--pink);border-color:#ecc7d4}
+.abtn.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.abtn.main{color:#c27b95;border-color:#ecc7d4}
+.mode-note{font-size:11.5px;color:var(--faint);padding:0 8px}
+
+/* 편집 모드 카드 */
+.card .tools{display:none}
+.editing .card{position:relative;border-style:dashed;border-color:#ecc7d4}
+.editing .card .tools{display:flex;position:absolute;top:20px;right:20px;z-index:3;gap:4px}
+.editing .card .tools .abtn{padding:4px 10px;font-size:12px;background:rgba(255,255,255,.92)}
+.editing .shot{cursor:grab;touch-action:none}
+.editing .shot.dragging{cursor:grabbing}
+.editing .shot img{transition:none}
+.editing .shot:hover img{transform:none}
+.editing .shot .over{display:none}
+.editing .shot .hint{display:block}
+.shot .hint{
+  display:none;position:absolute;left:10px;bottom:10px;font-size:11.5px;color:var(--soft);
+  background:rgba(255,255,255,.88);padding:3px 9px;pointer-events:none;
+}
+.add-card{
+  display:none;min-height:260px;border:1px dashed #ecc7d4;background:rgba(255,255,255,.7);cursor:pointer;
+  align-items:center;justify-content:center;flex-direction:column;gap:6px;font-size:14px;color:#c27b95;
+}
+.add-card b{font-family:"Lora",serif;font-style:italic;font-weight:400;font-size:28px}
+.editing .add-card{display:flex}
+
+/* 팝업 공통 */
+.modal{
+  position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:40px 20px;
+  background:rgba(255,255,255,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;overflow:auto;
+}
+.modal.open{opacity:1;visibility:visible}
+.sheet{
+  position:relative;width:min(640px,100%);max-height:100%;overflow:auto;background:#fff;border:1px solid var(--line);
+  padding:30px 32px;box-shadow:0 20px 60px rgba(150,100,120,.18);
+}
+.sheet.small{width:min(380px,100%)}
+.sheet h2{font-size:18px;font-weight:500;margin-bottom:6px}
+.sheet .sub{font-size:13px;color:var(--soft);margin-bottom:18px;line-height:1.7}
+.x{position:absolute;top:14px;right:16px;background:none;border:0;cursor:pointer;font-size:13px;color:var(--soft)}
+.x:hover{color:var(--pink)}
+.field{margin-top:16px}
+.field > label{display:block;font-size:12px;color:var(--soft);margin-bottom:6px;letter-spacing:.02em}
+.in{width:100%;border:0;border-bottom:1px solid var(--line);outline:0;background:none;padding:6px 2px;font-size:14.5px}
+.in:focus{border-color:var(--pink)}
+.in::placeholder{color:var(--faint)}
+textarea.in{border:1px solid var(--line);background:var(--ph);padding:10px 12px;line-height:1.7;resize:vertical;min-height:96px;font-size:13.5px}
+textarea.in:focus{border-color:#ecc7d4}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pv{margin-top:10px;width:100%;aspect-ratio:16/10;background:var(--ph);overflow:hidden;border:1px solid var(--line)}
+.pv img{width:100%;height:100%;object-fit:cover}
+.up-row{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.up-btn{display:inline-block}
+.up-note{font-size:12px;color:var(--faint)}
+.prow{border:1px solid var(--line);padding:12px 14px;margin-top:10px;background:#fff}
+.prow-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.prow-top .in{flex:1;font-size:13.5px}
+.mini{background:none;border:0;cursor:pointer;font-size:12px;color:var(--faint)}
+.mini:hover{color:var(--pink)}
+.add-p{margin-top:10px;width:100%;border:1px dashed #ecc7d4;background:none;cursor:pointer;padding:8px;font-size:13px;color:#c27b95}
+.acts{display:flex;justify-content:space-between;align-items:center;margin-top:26px;gap:10px}
+.acts .right{display:flex;gap:6px;margin-left:auto}
+.abtn.del{color:#c9899c}
+.abtn.del.sure{background:#d9839f;border-color:#d9839f;color:#fff}
+.err{margin-top:12px;font-size:12.5px;color:#d9839f;min-height:1em}
+
+@media (max-width:768px){
+  .adminbar{left:10px;right:10px;top:auto;bottom:12px;flex-wrap:wrap;justify-content:center}
+  .mode-note{width:100%;text-align:center;padding:2px 0 4px}
+  .sheet{padding:24px 18px}
+  .row2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="lace"></div>
+<div class="page">
+
+  <header class="head">
+    <img class="icon obj" src="https://firebasestorage.googleapis.com/v0/b/lovelog-cc579.firebasestorage.app/o/tsites%2Fxn--2f5b930a%2Fdimg_1795025306923_0.png?alt=media&token=3e03c3f2-0d69-418b-a05c-34d5d617256c" alt="">
+    <h1>prompts</h1>
+    <p class="desc">오른쪽 아래 알약을 누르면 프롬프트가 복사돼요</p>
+    <img class="ribbon obj" src="https://firebasestorage.googleapis.com/v0/b/lovelog-cc579.firebasestorage.app/o/tsites%2Fxn--2f5b930a%2Fdimg_1795025312530_6.png?alt=media&token=2ab5f086-6086-46a6-8677-3a29c1444364" alt="">
+  </header>
+
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <label class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#cbc2c6" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="text" placeholder="제목, 분류로 찾기">
+    </label>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <footer class="foot">
+    <div class="sign">prompts<span class="pink">♡</span>archive</div>
+    <button class="admin-link" id="admin-link" type="button">admin</button>
+    <img class="swan obj" src="https://firebasestorage.googleapis.com/v0/b/lovelog-cc579.firebasestorage.app/o/tsites%2Fxn--2f5b930a%2Fdimg_1795025313785_8.png?alt=media&token=ba869988-3108-4ace-ba9d-3cce1cf6bdd9" alt="">
+  </footer>
+</div>
+
+<!-- 관리자 막대 (로그인하면 보여요) -->
+<div class="adminbar" id="adminbar">
+  <span class="mode-note" id="mode-note"></span>
+  <button class="abtn" id="b-edit" type="button">편집 모드</button>
+  <button class="abtn main" id="b-add" type="button">+ 카드 추가</button>
+  <button class="abtn" id="b-out" type="button">로그아웃</button>
+</div>
+
+<!-- 로그인 -->
+<div class="modal" id="m-login">
+  <form class="sheet small" id="f-login">
+    <button class="x" type="button" data-close>close ×</button>
+    <h2>admin</h2>
+    <p class="sub" id="login-sub">관리자만 들어갈 수 있어요</p>
+    <div class="field" id="login-email-wrap"><label>이메일</label><input class="in" id="l-email" type="email" autocomplete="username"></div>
+    <div class="field"><label>비밀번호</label><input class="in" id="l-pw" type="password" autocomplete="current-password"></div>
+    <div class="err" id="l-err"></div>
+    <div class="acts"><div class="right"><button class="abtn main" type="submit">들어가기</button></div></div>
+  </form>
+</div>
+
+<!-- 카드 편집 -->
+<div class="modal" id="m-edit">
+  <form class="sheet" id="f-edit">
+    <button class="x" type="button" data-close>close ×</button>
+    <h2 id="e-head">카드 편집</h2>
+    <div class="row2">
+      <div class="field"><label>제목</label><input class="in" id="e-title" type="text" placeholder="비워도 돼요"></div>
+      <div class="field"><label>분류 (위 탭)</label><input class="in" id="e-cat" type="text" placeholder="비우면 탭 없음"></div>
+    </div>
+    <div class="field">
+      <label>사진</label>
+      <div class="up-row">
+        <label class="abtn main up-btn">사진 올리기<input id="e-file" type="file" accept="image/*" hidden></label>
+        <span class="up-note" id="e-upnote">jpg · png · webp</span>
+      </div>
+      <input class="in" id="e-img" type="text" placeholder="또는 사진 링크 붙여넣기 (https://...)">
+      <div class="pv" id="e-pv"></div>
+    </div>
+    <div class="field">
+      <label>알약 (버튼 이름 비우면 copy)</label>
+      <div id="e-prompts"></div>
+      <button class="add-p" id="e-addp" type="button">+ 알약 추가</button>
+    </div>
+    <div class="err" id="e-err"></div>
+    <div class="acts">
+      <button class="abtn del" id="e-del" type="button">카드 삭제</button>
+      <div class="right">
+        <button class="abtn" type="button" data-close>취소</button>
+        <button class="abtn main" type="submit">저장</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast">복사 완료</div>
+
+<script type="module">
+/* ============================================================
+   ★ 파이어베이스 설정 ★
+   파이어베이스 콘솔 → 프로젝트 설정 → 내 앱(웹) → SDK 설정의 firebaseConfig 를
+   아래 { } 안에 그대로 붙여넣기.
+   비워두면 "미리보기 모드" — 편집은 되지만 저장이 이 브라우저에만 돼요.
+
+   처음 카드는 seed.json 에 들어 있어요 (사진 포함).
+   사이트에서 한 번이라도 저장하면 그때부터는 데이터베이스 내용이 나오고,
+   seed.json 은 더 안 쓰여요.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  // apiKey: "...",
+  // authDomain: "...",
+  // projectId: "...",
+  // storageBucket: "...",
+  // messagingSenderId: "...",
+  // appId: "..."
+};
+
+/* ============================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clone = o => JSON.parse(JSON.stringify(o));
+const norm = list => (list || []).map(c => ({
+  id: c.id || uid(), title: c.title || '', category: c.category || '', img: c.img || '', pos: c.pos || 'center center',
+  prompts: (c.prompts && c.prompts.length ? c.prompts : [{ label: '', text: '' }]).map(x => ({ label: x.label || '', text: (x.text || '').trim() }))
+}));
+const labelOf = x => x.label || 'copy';
+
+let cards = [];
+let cat = 'all', query = '', isAdmin = false, editing = false, loaded = false;
+
+/* ── 사진 저장 방식 ──
+   card.img 는 셋 중 하나
+   · 'db:아이디'  → 데이터베이스에 저장된 사진 (사이트에서 올린 사진)
+   · 'data:...'   → 방금 올려서 아직 저장 전인 사진
+   · 'https://...' 또는 'images/...' → 링크
+*/
+const imgCache = {};                 // db 아이디 → 사진 데이터
+const srcOf = img => img.startsWith('db:') ? (imgCache[img.slice(3)] || '') : img;
+
+/* ── 저장소: 파이어베이스 / 미리보기(이 브라우저) ── */
+const LIVE = !!FIREBASE_CONFIG.projectId;
+const store = {
+  load: async () => null, save: async () => {},
+  getImg: async () => null, putImg: async () => {}, delImg: async () => {},
+  login: async () => {}, logout: async () => {}, watch: cb => cb(false)
+};
+
+if (LIVE) {
+  try {
+    const V = '10.12.2';
+    const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const F = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+    const A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = F.getFirestore(app), auth = A.getAuth(app);
+    const ref = F.doc(db, 'site', 'prompts');
+    store.load = async () => { const d = await F.getDoc(ref); return d.exists() ? d.data().cards : null; };
+    store.save = async list => F.setDoc(ref, { cards: list, updatedAt: F.serverTimestamp() });
+    store.getImg = async id => { const d = await F.getDoc(F.doc(db, 'images', id)); return d.exists() ? d.data().data : null; };
+    store.putImg = async (id, data) => F.setDoc(F.doc(db, 'images', id), { data });
+    store.delImg = async id => F.deleteDoc(F.doc(db, 'images', id));
+    store.login = (email, pw) => A.signInWithEmailAndPassword(auth, email, pw);
+    store.logout = () => A.signOut(auth);
+    store.watch = cb => A.onAuthStateChanged(auth, u => cb(!!u));
+  } catch (e) { console.warn('firebase 불러오기 실패', e); }
+} else {
+  const KEY = 'prompts-site-preview';
+  const ls = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { localStorage.setItem(k, v); },
+    del: k => { try { localStorage.removeItem(k); } catch {} }
+  };
+  store.load = async () => { try { return JSON.parse(ls.get(KEY)); } catch { return null; } };
+  store.save = async list => ls.set(KEY, JSON.stringify(list));
+  store.getImg = async id => ls.get(KEY + '-img-' + id);
+  store.putImg = async (id, data) => ls.set(KEY + '-img-' + id, data);
+  store.delImg = async id => ls.del(KEY + '-img-' + id);
+  let inside = false; try { inside = sessionStorage.getItem(KEY + '-in') === '1'; } catch {}
+  let watcher = () => {};
+  store.watch = cb => { watcher = cb; cb(inside); };
+  store.login = async () => { inside = true; try { sessionStorage.setItem(KEY + '-in', '1'); } catch {} watcher(true); };
+  store.logout = async () => { inside = false; try { sessionStorage.removeItem(KEY + '-in'); } catch {} watcher(false); };
+}
+
+/* 저장: 새로 올린 사진(data:)은 먼저 사진 칸에 따로 저장하고 db:아이디 로 바꿔 둠 */
+let trash = [];                      // 지울 사진 아이디 (카드 삭제·사진 교체)
+async function persist(msg = '저장 완료') {
+  try {
+    for (const c of cards) {
+      if (c.img.startsWith('data:')) {
+        const id = uid();
+        await store.putImg(id, c.img);
+        imgCache[id] = c.img; c.img = 'db:' + id;
+      }
+    }
+    await store.save(clone(cards));
+    const used = new Set(cards.filter(c => c.img.startsWith('db:')).map(c => c.img.slice(3)));
+    for (const id of trash.splice(0)) if (!used.has(id)) { try { await store.delImg(id); } catch {} }
+    toast(msg);
+  } catch (e) {
+    console.error(e);
+    toast(LIVE ? '저장 실패 — 로그인 상태를 확인해 주세요' : '저장 실패 — 브라우저 저장 공간이 부족해요');
+  }
+}
+
+/* 사진 줄이기: 긴 쪽 1200px, jpg */
+function shrink(file, max = 1200, q = 0.82) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(im, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url); res(cv.toDataURL('image/jpeg', q));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('읽을 수 없는 사진')); };
+    im.src = url;
+  });
+}
+
+async function loadImages() {
+  const ids = [...new Set(cards.filter(c => c.img.startsWith('db:')).map(c => c.img.slice(3)))].filter(id => !imgCache[id]);
+  await Promise.all(ids.map(async id => {
+    try { const d = await store.getImg(id); if (d) { imgCache[id] = d; fillImg(id); } } catch (e) { console.warn(e); }
+  }));
+}
+function fillImg(id) {
+  document.querySelectorAll(`img[data-db="${CSS.escape(id)}"]`).forEach(el => { el.src = imgCache[id]; el.hidden = false; });
+}
+
+/* ── 화면 그리기 ── */
+function renderTabs() {
+  const cats = [...new Set(cards.map(c => c.category).filter(Boolean))];
+  if (cat !== 'all' && !cats.includes(cat)) cat = 'all';
+  const tabs = [['all', cards.length], ...cats.map(c => [c, cards.filter(p => p.category === c).length])];
+  $('tabs').innerHTML = tabs.map(([c, n]) =>
+    `<button class="tab${c === cat ? ' on' : ''}" data-c="${esc(c)}" type="button">${esc(c)}<span class="n">${n}</span></button>`).join('');
+}
+function photo(p) {
+  if (!p.img) return `<span class="empty">photo</span>`;
+  const db = p.img.startsWith('db:') ? p.img.slice(3) : '';
+  const src = srcOf(p.img);
+  return `<img ${src ? `src="${esc(src)}"` : 'hidden'} ${db ? `data-db="${esc(db)}"` : ''} alt="" style="object-position:${esc(p.pos)}">`;
+}
+function render() {
+  renderTabs();
+  const shown = cards.filter(p =>
+    (cat === 'all' || p.category === cat) &&
+    (!query || [p.title, p.category, ...p.prompts.map(labelOf)].join(' ').toLowerCase().includes(query)));
+  $('grid').innerHTML = shown.map(p => {
+    const i = cards.indexOf(p);
+    return `
+    <article class="card" data-i="${i}">
+      <div class="tools">
+        <button class="abtn" type="button" data-move="-1" title="앞으로">←</button>
+        <button class="abtn" type="button" data-move="1" title="뒤로">→</button>
+        <button class="abtn main" type="button" data-edit>편집</button>
+      </div>
+      <div class="shot">
+        ${photo(p)}
+        <span class="hint">끌어서 사진 위치 옮기기</span>
+      </div>
+      <div class="meta">
+        <span class="num">${pad(i + 1)}</span>
+        <span class="t">${esc(p.title)}</span>
+        ${p.category ? `<span class="chip">${esc(p.category)}</span>` : ''}
+        <span class="pills">${p.prompts.map((x, j) =>
+          `<button class="pill${x.text ? '' : ' off'}" type="button" data-j="${j}">${esc(labelOf(x))}</button>`).join('')}</span>
+      </div>
+    </article>`;
+  }).join('') + `<button class="add-card" type="button" id="add-card"><b>+</b>카드 추가</button>` +
+  (shown.length || !loaded ? '' : `<div class="none">찾는 프롬프트가 없어요</div>`);
+}
+
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  cat = b.dataset.c; render();
+});
+$('q').addEventListener('input', e => { query = e.target.value.trim().toLowerCase(); render(); });
+
+/* ── 복사 (알약만) ── */
+let timer;
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => { $('toast').classList.remove('show'); reset(); }, 1600);
+}
+function reset() { document.querySelectorAll('.pill.done').forEach(b => b.classList.remove('done')); }
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+}
+
+$('grid').addEventListener('click', async e => {
+  if (e.target.closest('#add-card')) { openEdit(-1); return; }
+  const card = e.target.closest('.card'); if (!card) return;
+  const i = +card.dataset.i, p = cards[i];
+
+  if (editing) {
+    const mv = e.target.closest('[data-move]');
+    if (mv) {
+      const to = i + +mv.dataset.move;
+      if (to < 0 || to >= cards.length) return;
+      [cards[i], cards[to]] = [cards[to], cards[i]];
+      render(); persist('순서 저장 완료'); return;
+    }
+    if (e.target.closest('[data-edit]')) { openEdit(i); return; }
+  }
+
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  const item = p.prompts[+pill.dataset.j];
+  reset();
+  if (!item || !item.text) { toast(`${item ? labelOf(item) + ' ' : ''}아직 비어 있어요`); return; }
+  await copyText(item.text);
+  pill.classList.add('done');
+  toast('복사 완료');
+});
+
+/* ── 사진 위치 끌어서 옮기기 (편집 모드) ── */
+let drag = null;
+$('grid').addEventListener('pointerdown', e => {
+  if (!editing) return;
+  const shot = e.target.closest('.shot'); const img = shot && shot.querySelector('img');
+  if (!img || !img.naturalWidth) return;
+  e.preventDefault();
+  const i = +shot.closest('.card').dataset.i;
+  const [px, py] = (cards[i].pos || 'center center').split(' ').map(v => v === 'center' ? 50 : v === 'top' || v === 'left' ? 0 : v === 'bottom' || v === 'right' ? 100 : parseFloat(v) || 50);
+  const bw = shot.clientWidth, bh = shot.clientHeight;
+  const sc = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+  drag = { i, img, shot, x0: e.clientX, y0: e.clientY, px, py, ox: img.naturalWidth * sc - bw, oy: img.naturalHeight * sc - bh, moved: false };
+  shot.classList.add('dragging');
+  shot.setPointerCapture(e.pointerId);
+});
+$('grid').addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+  const cl = v => Math.max(0, Math.min(100, v));
+  const x = drag.ox > 0 ? cl(drag.px - dx / drag.ox * 100) : 50;
+  const y = drag.oy > 0 ? cl(drag.py - dy / drag.oy * 100) : 50;
+  drag.pos = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+  drag.img.style.objectPosition = drag.pos;
+});
+const endDrag = () => {
+  if (!drag) return;
+  drag.shot.classList.remove('dragging');
+  if (drag.moved && drag.pos) { cards[drag.i].pos = drag.pos; persist('사진 위치 저장 완료'); }
+  drag = null;
+};
+$('grid').addEventListener('pointerup', endDrag);
+$('grid').addEventListener('pointercancel', endDrag);
+
+/* ── 팝업 열고 닫기 ── */
+const openM = id => $(id).classList.add('open');
+const closeM = id => $(id).classList.remove('open');
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeM(m.id); });
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m => closeM(m.id)); });
+
+/* ── 로그인 ── */
+if (!LIVE) {
+  $('login-sub').innerHTML = '미리보기 모드예요 (파이어베이스 연결 전)<br>아무 비밀번호나 넣으면 들어가지고, 저장은 이 브라우저에만 돼요';
+  $('login-email-wrap').style.display = 'none';
+}
+$('admin-link').addEventListener('click', () => {
+  if (isAdmin) { setEditing(!editing); return; }
+  $('l-err').textContent = ''; openM('m-login'); setTimeout(() => (LIVE ? $('l-email') : $('l-pw')).focus(), 50);
+});
+$('f-login').addEventListener('submit', async e => {
+  e.preventDefault(); $('l-err').textContent = '';
+  try { await store.login($('l-email').value.trim(), $('l-pw').value); $('l-pw').value = ''; closeM('m-login'); setEditing(true); }
+  catch (err) { console.warn(err); $('l-err').textContent = '이메일이나 비밀번호가 맞지 않아요'; }
+});
+$('b-out').addEventListener('click', () => store.logout());
+$('b-edit').addEventListener('click', () => setEditing(!editing));
+$('b-add').addEventListener('click', () => openEdit(-1));
+
+function setEditing(on) {
+  editing = on && isAdmin;
+  document.body.classList.toggle('editing', editing);
+  $('b-edit').classList.toggle('on', editing);
+  $('b-edit').textContent = editing ? '편집 모드 끄기' : '편집 모드';
+  $('admin-link').textContent = isAdmin ? (editing ? 'edit off' : 'edit') : 'admin';
+}
+store.watch(on => {
+  isAdmin = on;
+  document.body.classList.toggle('is-admin', on);
+  $('mode-note').textContent = LIVE ? 'admin' : '미리보기 모드 · 이 브라우저에만 저장';
+  setEditing(on && editing);
+});
+
+/* ── 카드 편집 ── */
+let editIdx = -1, draft = null, delSure = false;
+const isStored = v => v.startsWith('db:') || v.startsWith('data:');
+function openEdit(i) {
+  editIdx = i;
+  draft = i < 0 ? { id: uid(), title: '', category: '', img: '', pos: 'center 25%', prompts: [{ label: '', text: '' }] } : clone(cards[i]);
+  $('e-head').textContent = i < 0 ? '카드 추가' : `카드 편집 · ${pad(i + 1)}`;
+  $('e-title').value = draft.title; $('e-cat').value = draft.category;
+  $('e-img').value = isStored(draft.img) ? '' : draft.img;
+  $('e-file').value = '';
+  $('e-upnote').textContent = isStored(draft.img) ? '올린 사진이 들어가 있어요' : 'jpg · png · webp';
+  $('e-del').style.display = i < 0 ? 'none' : '';
+  $('e-del').classList.remove('sure'); $('e-del').textContent = '카드 삭제'; delSure = false;
+  $('e-err').textContent = '';
+  drawPv(); drawPrompts(); openM('m-edit');
+}
+function drawPv() {
+  const src = srcOf(draft.img);
+  $('e-pv').innerHTML = src ? `<img src="${esc(src)}" alt="" style="object-position:${esc(draft.pos)}">` : '';
+}
+$('e-file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $('e-upnote').textContent = '사진 줄이는 중…';
+  try {
+    draft.img = await shrink(f); draft.pos = 'center 25%';
+    $('e-img').value = ''; $('e-upnote').textContent = f.name;
+    drawPv();
+  } catch { $('e-upnote').textContent = '이 사진은 못 읽어요 — jpg나 png로 올려 주세요'; }
+});
+$('e-img').addEventListener('input', () => {
+  const v = $('e-img').value.trim();
+  if (v) { draft.img = v; $('e-upnote').textContent = 'jpg · png · webp'; }
+  else if (editIdx >= 0 && isStored(cards[editIdx].img)) draft.img = cards[editIdx].img;
+  else draft.img = '';
+  drawPv();
+});
+function readPrompts() {
+  draft.prompts = [...$('e-prompts').querySelectorAll('.prow')].map(r => ({ label: r.querySelector('.pl').value.trim(), text: r.querySelector('.pt').value }));
+}
+function drawPrompts() {
+  $('e-prompts').innerHTML = draft.prompts.map((x, j) => `
+    <div class="prow" data-j="${j}">
+      <div class="prow-top">
+        <input class="in pl" type="text" value="${esc(x.label)}" placeholder="버튼 이름 (비우면 copy)">
+        <button class="mini" type="button" data-up title="위로">↑</button>
+        <button class="mini" type="button" data-rm>삭제</button>
+      </div>
+      <textarea class="in pt" placeholder="프롬프트 전문">${esc(x.text)}</textarea>
+    </div>`).join('');
+}
+$('e-addp').addEventListener('click', () => { readPrompts(); draft.prompts.push({ label: '', text: '' }); drawPrompts(); });
+$('e-prompts').addEventListener('click', e => {
+  const row = e.target.closest('.prow'); if (!row) return;
+  const j = +row.dataset.j;
+  if (e.target.closest('[data-rm]')) { readPrompts(); draft.prompts.splice(j, 1); if (!draft.prompts.length) draft.prompts.push({ label: '', text: '' }); drawPrompts(); }
+  if (e.target.closest('[data-up]') && j > 0) { readPrompts(); [draft.prompts[j - 1], draft.prompts[j]] = [draft.prompts[j], draft.prompts[j - 1]]; drawPrompts(); }
+});
+$('e-del').addEventListener('click', () => {
+  if (!delSure) { delSure = true; $('e-del').classList.add('sure'); $('e-del').textContent = '한 번 더 누르면 삭제'; return; }
+  const old = cards[editIdx].img; if (old.startsWith('db:')) trash.push(old.slice(3));
+  cards.splice(editIdx, 1); closeM('m-edit'); render(); persist('삭제 완료');
+});
+$('f-edit').addEventListener('submit', async e => {
+  e.preventDefault(); readPrompts();
+  Object.assign(draft, { title: $('e-title').value.trim(), category: $('e-cat').value.trim() });
+  if (editIdx >= 0) {
+    const old = cards[editIdx].img;
+    if (old !== draft.img) { if (old.startsWith('db:')) trash.push(old.slice(3)); if (!isStored(draft.img)) draft.pos = draft.pos || 'center 25%'; }
+  }
+  const [c] = norm([draft]);
+  if (editIdx < 0) cards.push(c); else cards[editIdx] = c;
+  closeM('m-edit'); render();
+  await persist(); render();
+});
+
+/* ── 시작 ── */
+render();
+let saved = null;
+try { saved = await store.load(); } catch (e) { console.warn('불러오기 실패', e); }
+if (saved && saved.length) cards = norm(saved);
+else {
+  try { const r = await fetch('seed.json'); cards = norm((await r.json()).cards); }
+  catch (e) { console.warn('seed.json 을 못 불러왔어요', e); }
+}
+loaded = true; render(); loadImages();
+</script>
+</body>
+</html>
