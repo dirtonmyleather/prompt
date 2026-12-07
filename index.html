@@ -242,6 +242,31 @@ textarea.in:focus{border-color:#ecc7d4}
 #f-login .in:focus{border-color:var(--pink)}
 .err{margin-top:12px;font-size:12.5px;color:#d9839f;min-height:1em}
 
+
+/* ============================================================
+   입장 비밀번호 (숫자 4자리)
+   ============================================================ */
+.gate{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+.gated .gate{display:flex}
+.gated .page,.gated .adminbar{visibility:hidden}
+.gate-card{width:min(340px,100%);background:#fff;border:1px solid var(--line);padding:34px 30px 26px;text-align:center;box-shadow:0 20px 60px rgba(150,100,120,.14)}
+.gate-card .icon{width:64px;margin:0 auto 14px;transform:rotate(-5deg)}
+.gate-card h2{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.gate-card p{margin-top:6px;font-size:13px;color:var(--soft)}
+.pin{position:relative;display:flex;justify-content:center;gap:10px;margin:22px 0 4px;cursor:text}
+.pin span{width:46px;height:54px;border:1px solid #e6cfd8;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--ink);transition:border-color .2s}
+.pin span.on{border-color:var(--pink)}
+.pin span.fill::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--pink)}
+.pin input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;font-size:16px;caret-color:transparent}
+.gate .err{min-height:1.2em}
+#m-login{z-index:95}
+.gate-admin{margin-top:14px;background:none;border:0;cursor:pointer;font-size:11.5px;color:var(--faint);letter-spacing:.08em}
+.gate-admin:hover{color:var(--pink)}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:#fff;border:0;cursor:pointer;padding:7px 18px;font-size:13px;color:var(--soft)}
+.seg button.on{background:var(--pink);color:#fff}
+#f-lock .in{border:1px solid #e6cfd8;background:#fff;padding:10px 12px;font-size:15px;letter-spacing:.3em;width:160px}
+
 @media (max-width:768px){
   .adminbar{left:10px;right:10px;top:auto;bottom:12px;flex-wrap:wrap;justify-content:center}
   .mode-note{width:100%;text-align:center;padding:2px 0 4px}
@@ -283,6 +308,7 @@ textarea.in:focus{border-color:#ecc7d4}
   <span class="mode-note" id="mode-note"></span>
   <button class="abtn" id="b-edit" type="button">편집 모드</button>
   <button class="abtn main" id="b-add" type="button">+ 카드 추가</button>
+  <button class="abtn" id="b-lock" type="button">잠금 설정</button>
   <button class="abtn" id="b-out" type="button">로그아웃</button>
 </div>
 
@@ -333,6 +359,38 @@ textarea.in:focus{border-color:#ecc7d4}
   </form>
 </div>
 
+<!-- 입장 비밀번호 -->
+<div class="gate" id="gate">
+  <form class="gate-card" id="f-gate" autocomplete="off">
+    <img class="icon obj" src="https://firebasestorage.googleapis.com/v0/b/lovelog-cc579.firebasestorage.app/o/tsites%2Fxn--2f5b930a%2Fdimg_1795025306923_0.png?alt=media&token=3e03c3f2-0d69-418b-a05c-34d5d617256c" alt="">
+    <h2>prompts</h2>
+    <p>비밀번호 네 자리를 입력해 주세요</p>
+    <label class="pin" id="pin">
+      <span></span><span></span><span></span><span></span>
+      <input id="g-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="비밀번호 네 자리">
+    </label>
+    <div class="err" id="g-err"></div>
+    <button class="gate-admin" id="g-admin" type="button">admin</button>
+  </form>
+</div>
+
+<!-- 잠금 설정 -->
+<div class="modal" id="m-lock">
+  <form class="sheet small" id="f-lock">
+    <button class="x" type="button" data-close>close ×</button>
+    <h2>잠금 설정</h2>
+    <p class="sub">켜면 사이트에 들어올 때 숫자 네 자리를 물어봐요.<br>관리자로 로그인하면 안 물어봐요.</p>
+    <div class="field"><label>입장 비밀번호</label>
+      <div class="seg"><button type="button" data-lock="1">켜기</button><button type="button" data-lock="0">끄기</button></div>
+    </div>
+    <div class="field"><label id="k-label">숫자 네 자리</label>
+      <input class="in" id="k-pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000">
+    </div>
+    <div class="err" id="k-err"></div>
+    <div class="acts"><div class="right"><button class="abtn" type="button" data-close>취소</button><button class="abtn main" type="submit">저장</button></div></div>
+  </form>
+</div>
+
 <div class="toast" id="toast">복사 완료</div>
 
 <script type="module">
@@ -374,6 +432,8 @@ const norm = list => (list || []).map(c => ({
 const labelOf = x => x.label || 'copy';
 
 let cards = [];
+let settings = { lock: false, pinHash: '' }, settingsKnown = false;
+const passKey = 'prompts-site-pass';
 let cat = 'all', query = '', isAdmin = false, editing = false, loaded = false;
 
 /* ── 사진 저장 방식 ──
@@ -390,6 +450,7 @@ const LIVE = !!FIREBASE_CONFIG.projectId;
 const store = {
   load: async () => null, save: async () => {},
   getImg: async () => null, putImg: async () => {}, delImg: async () => {},
+  getSettings: async () => null, saveSettings: async () => {},
   login: async () => {}, logout: async () => {}, watch: cb => cb(false)
 };
 
@@ -404,6 +465,9 @@ if (LIVE) {
     const ref = F.doc(db, 'site', 'prompts');
     store.load = async () => { const d = await F.getDoc(ref); return d.exists() ? d.data().cards : null; };
     store.save = async list => F.setDoc(ref, { cards: list, updatedAt: F.serverTimestamp() });
+    const sref = F.doc(db, 'site', 'settings');
+    store.getSettings = async () => { const d = await F.getDoc(sref); return d.exists() ? d.data() : null; };
+    store.saveSettings = async v => F.setDoc(sref, v);
     store.getImg = async id => { const d = await F.getDoc(F.doc(db, 'images', id)); return d.exists() ? d.data().data : null; };
     store.putImg = async (id, data) => F.setDoc(F.doc(db, 'images', id), { data });
     store.delImg = async id => F.deleteDoc(F.doc(db, 'images', id));
@@ -420,6 +484,8 @@ if (LIVE) {
   };
   store.load = async () => { try { return JSON.parse(ls.get(KEY)); } catch { return null; } };
   store.save = async list => ls.set(KEY, JSON.stringify(list));
+  store.getSettings = async () => { try { return JSON.parse(ls.get(KEY + '-settings')); } catch { return null; } };
+  store.saveSettings = async v => ls.set(KEY + '-settings', JSON.stringify(v));
   store.getImg = async id => ls.get(KEY + '-img-' + id);
   store.putImg = async (id, data) => ls.set(KEY + '-img-' + id, data);
   store.delImg = async id => ls.del(KEY + '-img-' + id);
@@ -637,8 +703,12 @@ function setEditing(on) {
   $('b-edit').textContent = editing ? '편집 모드 끄기' : '편집 모드';
   $('admin-link').textContent = isAdmin ? (editing ? 'edit off' : 'edit') : 'admin';
 }
+let authReady; const authKnown = new Promise(r => (authReady = r));
 store.watch(on => {
+  authReady();
   isAdmin = on;
+  if (on) closeM('m-login');
+  updateGate();
   document.body.classList.toggle('is-admin', on);
   $('mode-note').textContent = LIVE ? 'admin' : '미리보기 모드 · 이 브라우저에만 저장';
   setEditing(on && editing);
@@ -729,8 +799,68 @@ $('f-edit').addEventListener('submit', async e => {
   await persist(); render();
 });
 
+/* ── 입장 비밀번호 ──
+   숫자 네 자리는 그대로 저장하지 않고 바꾼 값(해시)만 저장해요.
+   ※ 가볍게 막아두는 잠금이에요. 코드를 뜯어보는 사람까지 막지는 못해요. */
+const SALT = 'prompts♡';
+const hashPin = str => {               // cyrb53
+  let h1 = 0xdeadbeef ^ 0, h2 = 0x41c6ce57 ^ 0; str = SALT + str;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
+const passed = () => { try { return sessionStorage.getItem(passKey) === settings.pinHash; } catch { return false; } };
+function updateGate() {
+  const need = settingsKnown && settings.lock && settings.pinHash && !isAdmin && !passed();
+  document.body.classList.toggle('gated', !!need);
+  if (need) { $('g-pin').value = ''; drawPin(); setTimeout(() => $('g-pin').focus(), 60); }
+}
+function drawPin() {
+  const v = $('g-pin').value;
+  [...$('pin').querySelectorAll('span')].forEach((el, i) => { el.classList.toggle('fill', i < v.length); el.classList.toggle('on', i === Math.min(v.length, 3)); });
+}
+$('g-pin').addEventListener('input', () => {
+  const el = $('g-pin'); el.value = el.value.replace(/\D/g, '').slice(0, 4); drawPin(); $('g-err').textContent = '';
+  if (el.value.length === 4) {
+    if (hashPin(el.value) === settings.pinHash) {
+      try { sessionStorage.setItem(passKey, settings.pinHash); } catch {}
+      updateGate();
+    } else { $('g-err').textContent = '비밀번호가 달라요'; el.value = ''; setTimeout(drawPin, 250); }
+  }
+});
+$('f-gate').addEventListener('submit', e => e.preventDefault());
+$('g-admin').addEventListener('click', () => { $('admin-link').click(); });
+
+/* 잠금 설정 창 (관리자) */
+let lockDraft = false;
+function drawSeg() { $('f-lock').querySelectorAll('[data-lock]').forEach(b => b.classList.toggle('on', (b.dataset.lock === '1') === lockDraft)); }
+$('b-lock').addEventListener('click', () => {
+  lockDraft = !!settings.lock; drawSeg();
+  $('k-pin').value = ''; $('k-err').textContent = '';
+  $('k-label').textContent = settings.pinHash ? '숫자 네 자리 — 바꿀 때만 새로 입력' : '숫자 네 자리';
+  openM('m-lock');
+});
+$('f-lock').addEventListener('click', e => { const b = e.target.closest('[data-lock]'); if (b) { lockDraft = b.dataset.lock === '1'; drawSeg(); } });
+$('k-pin').addEventListener('input', () => { $('k-pin').value = $('k-pin').value.replace(/\D/g, '').slice(0, 4); });
+$('f-lock').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('k-pin').value;
+  if (v && v.length !== 4) { $('k-err').textContent = '숫자 네 자리를 다 넣어 주세요'; return; }
+  if (lockDraft && !v && !settings.pinHash) { $('k-err').textContent = '처음 켤 때는 비밀번호를 정해 주세요'; return; }
+  const next = { lock: lockDraft, pinHash: v ? hashPin(v) : settings.pinHash };
+  try {
+    await store.saveSettings(next); settings = next;
+    try { sessionStorage.setItem(passKey, settings.pinHash); } catch {}
+    closeM('m-lock'); toast(next.lock ? (v ? '잠금 켬 · 비밀번호 저장 완료' : '잠금 켬') : '잠금 끔');
+  } catch (err) { console.error(err); $('k-err').textContent = '저장 실패 — 로그인 상태를 확인해 주세요'; }
+});
+
 /* ── 시작 ── */
 render();
+try { const st = await store.getSettings(); if (st) settings = { lock: !!st.lock, pinHash: st.pinHash || '' }; } catch (e) { console.warn('설정 불러오기 실패', e); }
+await Promise.race([authKnown, new Promise(r => setTimeout(r, 2500))]);
+settingsKnown = true; updateGate();
 let saved = null;
 try { saved = await store.load(); } catch (e) { console.warn('불러오기 실패', e); }
 if (saved && saved.length) cards = norm(saved);
